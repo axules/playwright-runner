@@ -407,7 +407,7 @@ export class PageRunner {
   /**
    * Executes an arbitrary user function as a step in the chain.
    *
-   * @param {function({runner: new this, page: import('playwright').Page, expect: import('@playwright/test').Expect}): (any)} func -
+   * @param {function({runner: this, page: import('playwright').Page, expect: import('@playwright/test').Expect})} func
    *   Async or sync function receiving an object with `runner` and `page`.
    * @returns {this} runner instance for further chaining.
    * @example
@@ -419,9 +419,7 @@ export class PageRunner {
    */
   act(func) {
     return this._pushAction(this.act, async () => {
-      await func(this._withRunnerClone({
-        page: this.currentPage, expect,
-      }));
+      await func(this._withRunnerClone({ page: this.currentPage, expect }));
     });
   }
 

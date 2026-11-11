@@ -382,7 +382,7 @@ class PageRunner {
   /**
    * Executes an arbitrary user function as a step in the chain.
    *
-   * @param {function({runner: new this, page: import('playwright').Page, expect: import('@playwright/test').Expect}): (any)} func -
+   * @param {function({runner: this, page: import('playwright').Page, expect: import('@playwright/test').Expect})} func
    *   Async or sync function receiving an object with `runner` and `page`.
    * @returns {this} runner instance for further chaining.
    * @example
