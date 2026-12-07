@@ -18,6 +18,7 @@
   - [Network](#network)
   - [Utilities](#utilities)
   - [Fetch / API](#fetch--api)
+  - [Tabs](#tabs)
   - [Getters](#getters)
 - [Selector Syntax](#selector-syntax)
   - [CSS `:@method(arg)` Syntax](#css-methodarg-syntax)
@@ -207,9 +208,9 @@ runner.expectQueryParams({ page: 2, sort: 'date' })
 
 | Method                                    | Description                                                                                                                                                                         |
 |-------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `saveShot(selector, name)`                | Save an element screenshot. Falls back to the current locator if `selector` is omitted, but throws if neither is available                                                          |
+| `saveShot(selector, name)`                | Save an element screenshot. Falls back to the current locator if `selector` is omitted, but `expectToBeDefined` still throws when `selector` is omitted                           |
 | `savePageShot(name)`                      | Save a full-page screenshot                                                                                                                                                         |
-| `matchShot(selector, name, saveCurrent?)` | Compare with the reference. Saves if the reference is missing, `saveCurrent` is `true`, or `runner.updateShot` is set; otherwise diffs via `diffImages` and throws `ShotMatchError` |
+| `matchShot(selector, name, saveCurrent?)` | Compare with the reference. Saves if the reference is missing, `saveCurrent` is `true`, or `runner.updateShot` is set; otherwise diffs via `diffImages` and throws `ShotMatchError`. Also throws if `selector` is omitted |
 
 ### Network
 
@@ -232,10 +233,10 @@ Network matchers require `page.networkListener` (a `PageNetworkListener`) attach
 | `sayWhere()`                                            | Log the current locator                                                                                       |
 | `sayFullPath()`                                         | Log the entire locator stack                                                                                  |
 | `act(func)`                                             | Run a function as a step. Receives `{ runner, page, expect }` (`runner` is a clone sharing the locator stack) |
-| `then(onFulfilled?, onRejected?)`                       | Thenable interface; lets you `await` the runner instance                                                      |
+| `then(onFulfilled, onRejected)`                         | Thenable interface; lets you `await` the runner instance                                                      |
 | `waitForRequestAfterTrigger(checkRequest, triggerFn)`   | Call `triggerFn({ runner, page, waiter, expect })`, then await the matching request                           |
 | `waitForResponseAfterTrigger(checkResponse, triggerFn)` | Same as above for a response                                                                                  |
-| `waitForFunction(callback)`                             | Wait until `callback` (evaluated in the page) returns a truthy value                                          |
+| `waitForFunction(callback)`                             | **Broken** — currently calls itself recursively instead of `page.waitForFunction`                             |
 | `clone()`                                               | Shallow clone sharing the locator stack but with a fresh action queue                                         |
 
 ### Fetch / API
@@ -263,7 +264,7 @@ URL resolution in `fetch` / `expectFetch`:
 | Input               | Resolved to                               |
 |---------------------|-------------------------------------------|
 | `https://host/path` | as-is                                     |
-| `/path`             | `currentOrigin.replace(path)`             |
+| `/path`             | `currentOrigin + path`                    |
 | `path`              | `${currentOrigin}${currentPathname}/path` |
 
 ### Getters
@@ -276,8 +277,18 @@ URL resolution in `fetch` / `expectFetch`:
 | `runner.currentUrl`              | `new URL(page.url())`                                                                                                                                               |
 | `runner.find(selector?)`         | Resolved `Locator`. No argument → current locator; a selector starting with `body` → resolved from the page root; anything else → resolved from the current locator |
 | `runner.findFirst(selector?)`    | Same as `find()`, then `.first()` (unless it is a Page or `'body'`)                                                                                                 |
-| `runner.resolveLocator(locator)` | Rewrites the current locator to `resolveCssLocator(currentPage, locator)`. Note: despite the name, this does **not** support the `\|>` shorthand                    |
+| `runner.resolveLocator(locator)` | Returns `resolveCssLocator(currentPage, locator)`. Note: despite the name, this does **not** support the `\|>` shorthand                                             |
 | `runner.apiContext`              | Playwright `page.request` (APIRequestContext)                                                                                                                       |
+
+### Tabs
+
+All three operate on `runner.currentPage.context()`.
+
+| Method          | Description                                                                                       |
+|-----------------|---------------------------------------------------------------------------------------------------|
+| `newTab(url?)`  | Open a new page in the context, `bringToFront()`, optionally `goto(url)`. Returns `Page` (not queued) |
+| `getTab(n)`     | Return `context().pages()[n]`. Throws if `n` is out of range (not queued)                          |
+| `focusTab()`    | `currentPage.bringToFront()` (chainable)                                                          |
 
 ---
 
@@ -439,7 +450,9 @@ Update reference screenshots with `cross-env NODE_MODE=update npx playwright tes
 2. **Most methods return `this`** — That is what enables chaining. Getters (`currentLocator`, `find()`, `currentPage`, …) return locators, and `fetch()` returns a `Promise<APIResponse>`.
 3. **`matchShot` requires `screenshotTool`** — Set `runner.screenshotTool` (e.g. `screenshotTool(dir)`). It is also used by `saveShot` / `savePageShot`. `updateShot` is read from the runner at call time.
 4. **`fillForm` uses `fill` / `clear`** — Truthy values go through `fill(String(value))`, falsy values through `clear()`.
-5. **`matchRequest` / `matchResponse` do not wait** — They inspect already-recorded requests and throw a `MatcherError` immediately if nothing matches. The `timeout` argument only affects the error message.
-6. **`expectQueryParams`** — Validates via a `toHaveURL()` callback; on failure it throws an error listing mismatched params.
-7. **`within*` pushes, it does not replace** — Use `withinBack()` / `withinInitial()` to unwind the locator stack.
-8. **Coding conventions:** camelCase variables/functions, PascalCase classes, ES modules (`import`/`export`), ESLint flat config v10.
+5. **`matchRequest` / `matchResponse` do not wait** — They inspect already-recorded requests and throw a `MatcherError` immediately if nothing matches. The `timeout` argument only affects the error message. They also read `page.requests`, which `PageNetworkListener` does not define (it stores records on the listener), so they fail until that is fixed.
+6. **`expectQueryParams`** — Validates via a `toHaveURL()` callback; on failure it throws an error listing mismatched params. It reads `params[key]` on `URLSearchParams` (always `undefined`), so it never matches non-empty expectations.
+7. **`waitForFunction` is broken** — It calls itself recursively instead of `page.waitForFunction`.
+8. **`within*` pushes, it does not replace** — Use `withinBack()` / `withinInitial()` to unwind the locator stack.
+9. **Not queued** — `fetch()`, `newTab()`, `getTab(n)`, `pushLocator()` and all getters execute immediately; await/read them directly.
+10. **Coding conventions:** camelCase variables/functions, PascalCase classes, ES modules (`import`/`export`), ESLint flat config v10.

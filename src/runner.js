@@ -397,9 +397,10 @@ export class PageRunner {
       if (this.actionsPull.length > 0) {
         await this.actionsPull[this.actionsPull.length - 1];
       }
-      onFulfilled();
+      onFulfilled(this);
       this.log('Pull is finished');
     } catch (error) {
+      error.__runner = this;
       onRejected(error);
     }
   }
@@ -777,6 +778,7 @@ export class PageRunner {
 
   /**
    * Clicks an element.
+   * https://playwright.dev/docs/api/class-locator#locator-click
    *
    * @param {LocatorOrString} [selector] - Optional CSS selector. Uses current locator if omitted.
    * @param {Object} [options] - Playwright click options.

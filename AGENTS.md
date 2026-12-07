@@ -19,7 +19,7 @@ src/tools/resolveCssLocator.js      `:@method(arg)` selector parser (+ .test.js)
 src/tools/resolveLocator.js         `|>` shorthand selector parser (+ .test.js)
 src/tools/takeScreenshot.js         takeScreenshot + screenshotTool(dir) factory
 src/tools/PageNetworkListener.js    request tracking, attached as page.networkListener
-src/tools/utils.js                  isPage, getPage, promiseFlow, getStyles, matchString...
+src/tools/utils.js                  isPage, getPage, getYMD, clearPath, promiseFlow, resolveUrlSearchParams, matchString, matchObject
 src/tools/{diffImages,createDirDeep,makeExpectedError,MatcherError,ShotMatchError,screenshotReporter}.js
 examples/*.uitest.js                Playwright e2e tests (not executed by jest)
 dist/                               babel output — never edit, regenerate with npm run build
@@ -29,14 +29,14 @@ dist/                               babel output — never edit, regenerate with
 
 | Member         | Behavior                                                                                                                                                                                             |
 |----------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `actionsPull`  | Array of promises; `_pushAction` chains each new step onto the last one (runner.js:226)                                                                                                              |
+| `actionsPull`  | Array of promises; `_pushAction` chains each new step onto the last one (runner.js:240)                                                                                                              |
 | `_locatorsWay` | Locator stack (note underscore). `within*` push, `withinBack`/`withinInitial` re-slice                                                                                                               |
-| `_config`      | Constructor `options` object                                                                                                                                                                         |
+| `_config`      | Constructor `options` object (set in the instance `init`)                                                                                                                                            |
 | `debug: true`  | Installs a timestamped `this.log`; also prints caller stack lines                                                                                                                                    |
 | `then`         | Makes the runner awaitable: `await runner` waits for the last queued step                                                                                                                            |
-| `clone()`      | New runner sharing `_locatorsWay`, fresh `actionsPull`; passed to `act`/`waitFor*AfterTrigger` callbacks                                                                                             |
-| Errors         | `_createMatcher` rewrites `error.stack`/`error.message` with method name and current locator — traces point at the call site, not the failing line                                                   |
-| Constructor    | Accepts Page (wrapped as `page.locator('html')`) or Locator. Only `debug` is handled by `init()`; `screenshotTool` and `updateShot` are read by the screenshot methods but must be assigned manually |
+| `clone()`      | Prototype method: new runner (same constructor, `_config`) sharing `_locatorsWay`, fresh `actionsPull`; passed to `act`/`waitFor*AfterTrigger` callbacks as `runner`                                |
+| Errors         | `_createMatcher` rewrites `error.stack`/`error.message` with method name and current locator — traces point at the call site                                                                         |
+| Constructor    | Accepts Page (wrapped as `page.locator('html')`) or Locator. `init` is an instance function set in the constructor; only `debug` is handled there; `screenshotTool`/`updateShot` must be assigned manually |
 
 ## API
 
@@ -46,19 +46,21 @@ All step methods return `this`. Getters: `currentLocator`, `initialLocator`, `cu
 
 **Lookup:** `find(sel?)` — current locator or CSS child; a selector starting with `body` resolves from the page root. `findFirst(sel?)` — same, `.first()` unless Page/`body`. `resolveLocator(locator)`
 
-**Assertions:** `seeElement` · `dontSeeElement` · `expectVisible` · `expectHidden` · `expectEnabled` · `expectDisabled` · `expectText(text, sel?)` (contains) · `dontExpectText` · `expectExactText` · `expectValue(field, value)` · `expectStyles(obj, sel?)` · `expectAttributes(obj, sel?)` · `expectElementsNumber(n, sel?)`
+**Assertions:** `seeElement` · `dontSeeElement` · `expectVisible` · `expectHidden` · `expectEnabled` · `expectDisabled` · `expectChecked` · `expectNotChecked` · `expectText(text, sel?)` (contains) · `dontExpectText` · `expectExactText` · `expectValue(field, value)` · `expectStyles(obj, sel?)` · `expectAttributes(obj, sel?)` · `expectElementsNumber(n, sel?)`
 
 **URL:** `expectUrl(urlOrPath)` — string, RegExp, or `'*/path'` (same origin) / `'**/path'` (any origin). `expectQueryParams(obj)`
 
-**Actions:** `goto(url, waitForSelector?, options?)` (relative URLs resolve against page origin) · `reloadPage(waitForSelector?, options?)` · `click` · `clickContent(text)` · `doubleClick` · `fill(sel, text)` · `fillForm(data, parent?)` (by `[name]`, falsy value clears) · `pressKey(key|keys[], sel?)` · `pressEnter`/`pressEsc`/`pressTab`/`pressSpace` · `select` · `clear` · `focus` · `blur` · `hover` · `uploadFile` · `scrollIntoViewIfNeeded` · `dragTo` · `drop` · `highlight` · `highlightOff`
+**Actions:** `goto(url, waitForSelector?, options?)` (absolute URL, `{ waitUntil: 'load' }` default) · `reloadPage(waitForSelector?, options?)` · `click` · `clickContent(text)` · `doubleClick` · `fill(sel, text)` · `fillForm(data, parent?)` (by `[name]`, falsy value clears) · `pressKey(key|keys[], sel?)` · `pressEnter`/`pressEsc`/`pressTab`/`pressSpace` · `select` · `clear` · `focus` · `blur` · `hover` · `uploadFile` · `scrollIntoViewIfNeeded` · `dragTo` · `drop` · `highlight` · `highlightOff`
 
-**Waiting:** `waitTime(ms=500)` · `pause()` · `waitForFunction(cb)` (note: recurses into itself — runner.js:476) · `waitForRequestAfterTrigger(checkRequest, triggerFn)` · `waitForResponseAfterTrigger(checkResponse, triggerFn)` — callback receives `{ runner, page, waiter, expect }`
+**Waiting:** `waitTime(ms=500)` · `pause()` · `waitForFunction(cb)` (note: recurses into itself — runner.js:495) · `waitForRequestAfterTrigger(checkRequest, triggerFn)` · `waitForResponseAfterTrigger(checkResponse, triggerFn)` — callback receives `{ runner, page, waiter, expect }`
 
 **Screenshots:** `saveShot(sel?, name)` · `savePageShot(name)` · `matchShot(sel?, name, saveCurrent=false)` — saves if reference missing, `saveCurrent`, or `this.updateShot`; otherwise pixelmatch, throws `ShotMatchError`. Requires `this.screenshotTool` = `screenshotTool(dir)` (or a `.uitest.js` suite object).
 
 **Network:** `listenNetwork()` · `stopListenNetwork()` · `matchRequest(url, matcher, timeout=2000)` · `matchResponse(url, matcher, timeout=10000)`. All require `page.networkListener = new PageNetworkListener(page)` set manually — there is no `initNetworkListener()`. `matcher` receives a Playwright `Request` / `Response`.
 
-**API:** `fetch(url, options?)` → `page.request.fetch` with origin-relative URL resolution · `expectFetch(url, options, { status?, data? })`
+**API:** `fetch(url, options?)` → `page.request.fetch` with origin-relative URL resolution (immediate, not queued) · `expectFetch(url, options, expected)` — `expected` is a status number, function, or `{ status?, data?, containsData?, check? }`
+
+**Tabs:** `newTab(url?)` — opens a page in the current context, `bringToFront()`, optional `goto`, returns `Page` (not queued) · `getTab(n)` — `context().pages()[n]`, throws if out of range (not queued) · `focusTab()` — `currentPage.bringToFront()` (queued)
 
 **Misc:** `act(fn)` — `fn({ runner, page, expect })` · `say(text)` · `sayWhere()` · `sayFullPath()`
 
@@ -107,12 +109,13 @@ Screenshot updates: `cross-env NODE_MODE=update npx playwright test` (docs only 
 
 1. Eager execution: steps start immediately. Always `await` the runner (or the last link) — a rejected chain is otherwise an unhandled rejection.
 2. `page.networkListener` is **not** auto-attached. `listenNetwork`/`matchRequest`/`matchResponse` throw without it.
-3. `matchRequest`/`matchResponse` also read `page.requests`, which `PageNetworkListener` never defines (it uses `this.requests`) — these two methods currently fail in practice.
+3. `matchRequest`/`matchResponse` read `page.requests`, but `PageNetworkListener` stores records on the listener (`this.requests`), so these two methods fail in practice. `matchRequest` also calls `.request()` on an already-unwrapped request inside `matcher`.
 4. `waitForFunction` calls itself recursively instead of `page.waitForFunction` — will stack-overflow.
-5. `saveShot(sel?)` calls `expectToBeDefined(selector, target)`, so it throws when `selector` is omitted despite being optional.
-6. `clone()` is defined inside the constructor (instance, not prototype) — do not call it as `PageRunner.prototype.clone`.
-7. `dist/` is stale relative to `src/` (version 1.3.18); rebuild before publishing.
-8. `src/tools/screenshotReporter.js` is legacy Jasmine-era code, unused by the runner.
+5. `saveShot(selector?, name)` and `matchShot(selector?, name, ...)` both call `expectToBeDefined(selector, target)`, so they throw when `selector` is omitted despite being optional.
+6. `findRequests(matcher)` matches strings with `url().includes()`, regexes with `match()`, and functions by passing the raw `Request`; `onlyFinished` (2nd arg) filters to finished requests.
+7. `fetch()`, `newTab()`, `getTab(n)` and getters run immediately — they are not queued and must be awaited/read directly.
+8. `dist/` may lag `src/`; rebuild before publishing.
+9. `src/tools/screenshotReporter.js` is legacy Jasmine-era code, unused by the runner.
 
 ## Conventions
 

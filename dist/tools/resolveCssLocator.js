@@ -78,7 +78,7 @@ function parseCssSelector(selector) {
   while (execResult = customMethodsRegexp.exec(selector)) {
     const [, node, method,, arg, argFallback] = execResult;
     if (!node && /\s/.test(selector[execResult.index - 1])) {
-      throw new Error('Custom functions should be applied to another selector. E.g. `*:text(Submit)` OR `input[type="radio"]:title(Option 1)`');
+      throw new Error('Custom functions should be applied to another selector. E.g. `*:@text(Submit)` OR `input[type="radio"]:@title(Option 1)`');
     }
     pieces.push(selector.slice(cursor, execResult.index).trim());
     pieces.push({

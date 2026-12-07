@@ -372,9 +372,10 @@ class PageRunner {
       if (this.actionsPull.length > 0) {
         await this.actionsPull[this.actionsPull.length - 1];
       }
-      onFulfilled();
+      onFulfilled(this);
       this.log('Pull is finished');
     } catch (error) {
+      error.__runner = this;
       onRejected(error);
     }
   }
@@ -382,7 +383,7 @@ class PageRunner {
   /**
    * Executes an arbitrary user function as a step in the chain.
    *
-   * @param {function({runner: this, page: import('playwright').Page, expect: import('@playwright/test').Expect})} func
+   * @param {function({runner?: this, page?: import('playwright').Page, expect?: import('@playwright/test').Expect})} func
    *   Async or sync function receiving an object with `runner` and `page`.
    * @returns {this} runner instance for further chaining.
    * @example
@@ -763,6 +764,7 @@ class PageRunner {
 
   /**
    * Clicks an element.
+   * https://playwright.dev/docs/api/class-locator#locator-click
    *
    * @param {LocatorOrString} [selector] - Optional CSS selector. Uses current locator if omitted.
    * @param {Object} [options] - Playwright click options.
