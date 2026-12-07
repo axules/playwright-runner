@@ -369,10 +369,11 @@ class PageRunner {
   async then(onFulfilled, onRejected) {
     try {
       this.log('Actions in pull', this.actionsPull.length);
-      if (this.actionsPull.length > 0) {
-        await this.actionsPull[this.actionsPull.length - 1];
-      }
-      onFulfilled(this);
+      // if (this.actionsPull.length > 0) {
+      //   await this.actionsPull[this.actionsPull.length - 1];
+      // }
+      // onFulfilled();
+      onFulfilled(this.actionsPull[this.actionsPull.length - 1]);
       this.log('Pull is finished');
     } catch (error) {
       error.__runner = this;
