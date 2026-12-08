@@ -1,4 +1,7 @@
-import { expect } from '@playwright/test';
+import {
+  expect,
+  test,
+} from '@playwright/test';
 import fs from 'fs';
 
 import { diffImages } from './tools/diffImages';
@@ -15,6 +18,7 @@ import {
 } from './tools/utils';
 import { resolveCssLocator } from './tools/resolveCssLocator';
 import isString from 'lodash.isstring';
+import { isFunction } from './tools/isFunction';
 
 
 /** @typedef {string|import("playwright").Locator} LocatorOrString */
@@ -292,6 +296,10 @@ export class PageRunner {
   get currentPage() {
     this._page = this._page || getPage(this.currentLocator);
     return this._page;
+  }
+
+  get context() {
+    return this.currentPage.context();
   }
 
   /**
@@ -1415,6 +1423,51 @@ export class PageRunner {
   }
 
   /**
+   * Asserts the browser context cookies.
+   *
+   * - When `checks` is an object, the full cookie list is matched with
+   *   `expect(cookies).toMatchObject(checks)`.
+   * - When `checks` is a function, it is called as `checks({ cookies, page, expect })` and
+   *   must return a truthy value.
+   *
+   * @param {Object|function({ cookies, page, expect })} expected - Expected cookie object or predicate `({ cookies, page, expect }) => boolean`.
+   * @returns {this}
+   */
+  expectCookie(expected) {
+    return this._pushAction(this.expectCookie, async () => {
+      const cookies = await this.context.cookies();
+      if (typeof expected === 'object') {
+        const allCheckPromises = Object.entries(expected).map(async ([key, expected]) => {
+          const currentCookie = cookies.find(it => it.name === key);
+          if (isFunction(expected)) {
+            const result = await expected(currentCookie);
+            expect.soft(result, `Cookie [${key}] did not pass check with value [${currentCookie?.value}]`).toBeTruthy();
+          } else if (expected instanceof RegExp) {
+            const result = expected.test(currentCookie?.value);
+            expect.soft(
+              result,
+              `Cookie [${key}] did not pass check [${expected}] with value [${currentCookie?.value}]`,
+            ).toBeTruthy();
+          } else {
+            expect.soft(
+              currentCookie?.value,
+              `Cookie [${key}]: current [${currentCookie?.value}] !== [${expected}] expected`,
+            ).toBe(expected);
+          }
+        });
+        await Promise.all(allCheckPromises);
+        const { errors } = test.info();
+        if (errors.length > 0) {
+          const messageError = errors.map(it => it.message).join('\n');
+          throw new Error(messageError);
+        }
+      } else if (isFunction(expected)) {
+        expect(expected({ cookies, page: this.currentPage, expect })).toBeTruthy();
+      }
+    });
+  }
+
+  /**
    * Makes an HTTP fetch request relative to the current page's origin.
    *
    * Unlike most methods this is NOT queued: it executes immediately and must be
@@ -1430,8 +1483,18 @@ export class PageRunner {
     return this.apiContext.fetch(fullUrl, options);
   }
 
+  /**
+   * Opens a new page in the current browser context, brings it to front and
+   * optionally navigates to the given URL.
+   *
+   * Unlike most methods this is NOT queued: it executes immediately and must be
+   * awaited directly (`const tab = await runner.newTab('/page')`).
+   *
+   * @param {string} [url] - URL to navigate to (absolute, root-relative, or relative).
+   * @returns {Promise<import("playwright").Page>} The newly opened page.
+   */
   async newTab(url) {
-    const newTab = await this.currentPage.context().newPage();
+    const newTab = await this.context.newPage();
     await newTab.bringToFront();
     if (url) {
       await newTab.goto(this._enhanceUrl(url));
@@ -1440,8 +1503,17 @@ export class PageRunner {
     return newTab;
   }
 
+  /**
+   * Returns a page from the current browser context by index.
+   *
+   * Unlike most methods this is NOT queued: it executes immediately.
+   *
+   * @param {number} n - Zero-based page index.
+   * @returns {import("playwright").Page}
+   * @throws {Error} If no page exists at index `n`.
+   */
   getTab(n) {
-    const pages = this.currentPage.context().pages();
+    const pages = this.context.pages();
 
     if (n >= pages.length) {
       throw new Error(`Page doesn't exist: ${n} >= ${pages.length}`);
@@ -1450,6 +1522,11 @@ export class PageRunner {
     return pages[n];
   }
 
+  /**
+   * Brings the current page to front.
+   *
+   * @returns {this}
+   */
   focusTab() {
     return this._pushAction(this.focusTab, async () => {
       await this.currentPage.bringToFront();
@@ -1512,7 +1589,7 @@ export class PageRunner {
         }
       }
 
-      if (typeof expected === 'function' || expected.then) {
+      if (isFunction(expected)) {
         await expected(result);
       }
 

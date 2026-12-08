@@ -30,5 +30,12 @@ test('Check login and registration forms', async ({ page }) => {
       await page.setViewportSize({ width: 640, height: 640 });
     })
     .focusTab()
-    .dontExpectText('12345');
+    .dontExpectText('12345')
+    .expectCookie({ deviceid: /.{10,}/ })
+    .expectCookie(({ expect, cookies }) => {
+      const deviceIdCookie = cookies.find(it => it.name === 'deviceid');
+      expect(deviceIdCookie).toBeDefined();
+      return true;
+    })
+    .expectCookie({ deviceid: ({ value } = {}) => value?.length >= 10 });
 });
