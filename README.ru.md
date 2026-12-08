@@ -125,7 +125,7 @@ test('Пример теста', async ({ page }) => {
 | `goto(url, waitForSelector?, options?)`                                                       | Перейти по URL, затем опционально дождаться видимости `waitForSelector`. `options` — это опции Playwright `page.goto` (сливаются с `{ waitUntil: 'load' }`) |
 | `reloadPage(waitForSelector?, options?)`                                                      | Перезагрузить страницу, затем опционально дождаться `waitForSelector`. `options` — это опции Playwright `page.reload`                                        |
 | `click(selector?, options?)`                                                                  | Кликнуть по первому совпавшему элементу                                                                                                                      |
-| `clickContent(text, options?)`                                                                | Кликнуть по первому элементу, чей текст совпадает с `text` (использует `*:@text(...)`)                                                                       |
+| `clickContent(text, parent?, options?)`                                                                | Кликнуть по первому элементу, чей текст совпадает с `text` (использует `*:@text(...)`). `parent` ограничивает область поиска |
 | `doubleClick(selector?, options?)`                                                            | Дважды кликнуть по первому совпавшему элементу                                                                                                               |
 | `fill(selector, text, options?)`                                                              | Заполнить поле ввода                                                                                                                                         |
 | `fillForm(data, parent?)`                                                                     | Заполнить поля по атрибуту `[name]` в пределах `find(parent)` (по умолчанию текущий локатор). Истинные значения используют `fill(String(value))`, ложные — `clear()` |
@@ -304,7 +304,7 @@ runner.expectQueryParams({ page: 2, sort: 'date' })
 |-----------------------------------------------|------------------------------------------------------|------------------------------------------------|
 | `div:@text(Submit)`                           | `locator('div').filter({ hasText: 'Submit' })`       | Фильтр по тексту (без узла)                    |
 | `*:@text(Submit)`                             | `getByText('Submit')`                                | Поиск дочернего элемента по тексту (с узлом)   |
-| `div:*@text(Submit)` / `div >*:@text(Submit)` | `locator('div').getByText('Submit')`                 | Префикс узла превращает `:@text` в `getByText` |
+| `div >*:@text(Submit)`                        | `locator('div').getByText('Submit')`                 | Префикс `>*` превращает `:@text` в `getByText` |
 | `div:@role(button)`                           | `locator('div').getByRole('button')`                 | Поиск по ARIA-роли                             |
 | `form:@label(email)`                          | `locator('form').getByLabel('email')`                | Поиск по label                                 |
 | `input:@placeholder(Enter name)`              | `locator('input').getByPlaceholder('Enter name')`    | Поиск по placeholder                           |
@@ -455,4 +455,5 @@ await runner
 7. **`waitForFunction` сломана** — Вызывает саму себя рекурсивно вместо `page.waitForFunction`.
 8. **`within*` добавляет, а не заменяет** — Используйте `withinBack()` / `withinInitial()` для разворачивания стека локаторов.
 9. **Не ставятся в очередь** — `fetch()`, `newTab()`, `getTab(n)`, `pushLocator()` и все геттеры выполняются немедленно; используйте `await` или читайте их напрямую.
-10. **Соглашения о коде:** camelCase для переменных/функций, PascalCase для классов, ES модули (`import`/`export`), ESLint flat config v10.
+10. **`clickContent(text)` — третий параметр это `options`** — Сигнатура `clickContent(text, parent?, options?)`, где `parent` ограничивает область поиска текста, а `options` — опции клика Playwright.
+11. **Соглашения о коде:** camelCase для переменных/функций, PascalCase для классов, ES модули (`import`/`export`), ESLint flat config v10.

@@ -125,7 +125,7 @@ These methods **push** onto an internal locator stack; they never replace it. Us
 | `goto(url, waitForSelector?, options?)`                                                       | Navigate to URL, then optionally wait for `waitForSelector` to be visible. `options` are Playwright `page.goto` options (merged over `{ waitUntil: 'load' }`) |
 | `reloadPage(waitForSelector?, options?)`                                                      | Reload the page, then optionally wait for `waitForSelector`. `options` are Playwright `page.reload` options                                                   |
 | `click(selector?, options?)`                                                                  | Click the first matching element                                                                                                                              |
-| `clickContent(text, options?)`                                                                | Click the first element whose text matches `text` (uses `*:@text(...)`)                                                                                       |
+| `clickContent(text, parent?, options?)`                                                       | Click the first element whose text matches `text` (uses `*:@text(...)`). Supports optional parent selector to scope the search                                |
 | `doubleClick(selector?, options?)`                                                            | Double-click the first matching element                                                                                                                       |
 | `fill(selector, text, options?)`                                                              | Fill an input field                                                                                                                                           |
 | `fillForm(data, parent?)`                                                                     | Fill fields by `[name]` attribute, scoped to `find(parent)` (current locator by default). Truthy values use `fill(String(value))`, falsy values use `clear()` |
@@ -208,9 +208,9 @@ runner.expectQueryParams({ page: 2, sort: 'date' })
 
 | Method                                    | Description                                                                                                                                                                         |
 |-------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `saveShot(selector, name)`                | Save an element screenshot. Falls back to the current locator if `selector` is omitted, but `expectToBeDefined` still throws when `selector` is omitted                           |
+| `saveShot(selector, name)`                | Save an element screenshot. `selector` is technically optional (falls back to current locator) but `expectToBeDefined` still throws when omitted                                  |
 | `savePageShot(name)`                      | Save a full-page screenshot                                                                                                                                                         |
-| `matchShot(selector, name, saveCurrent?)` | Compare with the reference. Saves if the reference is missing, `saveCurrent` is `true`, or `runner.updateShot` is set; otherwise diffs via `diffImages` and throws `ShotMatchError`. Also throws if `selector` is omitted |
+| `matchShot(selector, name, saveCurrent?)` | Compare with the reference. Saves if the reference is missing, `saveCurrent` is `true`, or `runner.updateShot` is set; otherwise diffs via `diffImages` and throws `ShotMatchError`. Also throws when `selector` is omitted |
 
 ### Network
 
@@ -277,7 +277,7 @@ URL resolution in `fetch` / `expectFetch`:
 | `runner.currentUrl`              | `new URL(page.url())`                                                                                                                                               |
 | `runner.find(selector?)`         | Resolved `Locator`. No argument → current locator; a selector starting with `body` → resolved from the page root; anything else → resolved from the current locator |
 | `runner.findFirst(selector?)`    | Same as `find()`, then `.first()` (unless it is a Page or `'body'`)                                                                                                 |
-| `runner.resolveLocator(locator)` | Returns `resolveCssLocator(currentPage, locator)`. Note: despite the name, this does **not** support the `\|>` shorthand                                             |
+| `runner.resolveLocator(locator)` | Returns `resolveCssLocator(currentPage, locator)`. Note: despite the name, this does **not** support the `|>` shorthand                                             |
 | `runner.apiContext`              | Playwright `page.request` (APIRequestContext)                                                                                                                       |
 
 ### Tabs
@@ -304,7 +304,7 @@ The runner understands one selector dialect: CSS with `:@method(arg)` directives
 |-----------------------------------------------|------------------------------------------------------|------------------------------------------|
 | `div:@text(Submit)`                           | `locator('div').filter({ hasText: 'Submit' })`       | Filter by text (no node)                 |
 | `*:@text(Submit)`                             | `getByText('Submit')`                                | Find child by text (with node)           |
-| `div:*@text(Submit)` / `div >*:@text(Submit)` | `locator('div').getByText('Submit')`                 | Node prefix makes `:@text` a `getByText` |
+| `div >*:@text(Submit)`                        | `locator('div').getByText('Submit')`                 | `>*` prefix makes `:@text` a child search       |
 | `div:@role(button)`                           | `locator('div').getByRole('button')`                 | Match by ARIA role                       |
 | `form:@label(email)`                          | `locator('form').getByLabel('email')`                | Match by label                           |
 | `input:@placeholder(Enter name)`              | `locator('input').getByPlaceholder('Enter name')`    | Match by placeholder                     |
@@ -455,4 +455,5 @@ Update reference screenshots with `cross-env NODE_MODE=update npx playwright tes
 7. **`waitForFunction` is broken** — It calls itself recursively instead of `page.waitForFunction`.
 8. **`within*` pushes, it does not replace** — Use `withinBack()` / `withinInitial()` to unwind the locator stack.
 9. **Not queued** — `fetch()`, `newTab()`, `getTab(n)`, `pushLocator()` and all getters execute immediately; await/read them directly.
-10. **Coding conventions:** camelCase variables/functions, PascalCase classes, ES modules (`import`/`export`), ESLint flat config v10.
+10. **`clickContent(text)` — third parameter is `options`** — The signature is `clickContent(text, parent?, options?)` where `parent` scopes the text search and `options` are Playwright click options.
+11. **Coding conventions:** camelCase variables/functions, PascalCase classes, ES modules (`import`/`export`), ESLint flat config v10.

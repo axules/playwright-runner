@@ -332,6 +332,8 @@ export class PageRunner {
    *
    * @param {LocatorOrString|Array<string|{method: string, arg: string, node: string|null}>} [locatorOrSelector] -
    *   Optional selector or Locator. Supports `:@method(arg)` syntax.
+   * @param {LocatorOrString|Array<string|{method: string, arg: string, node: string|null}>} [parent] -
+   *   Optional selector or Locator as parent. Supports `:@method(arg)` syntax.
    * @returns {import("playwright").Locator} The resolved Playwright Locator,
    *   or the current locator if no selector is given.
    *
@@ -350,10 +352,10 @@ export class PageRunner {
    * // resolves from the page root (because starts with 'body'): 'body > .header'
    * runner.find('body > .header');
    */
-  find(locatorOrSelector = undefined) {
-    const parentLocator = isString(locatorOrSelector) && locatorOrSelector.startsWith('body')
-      ? this.currentPage
-      : this.currentLocator;
+  find(locatorOrSelector = undefined, parent = undefined) {
+    const parentLocator = (parent && this.find(parent))
+      || (isString(locatorOrSelector) && locatorOrSelector.startsWith('body') && this.currentPage)
+      || this.currentLocator;
     return locatorOrSelector ? resolveCssLocator(parentLocator, locatorOrSelector) : parentLocator;
   }
 
@@ -796,12 +798,13 @@ export class PageRunner {
    * Uses the `*:@text(text)` selector syntax to find the element.
    *
    * @param {string} text - The visible text content of the element to click.
+   * @param {LocatorOrString} [parent] - Optional parent selector to scope the form fields.
    * @param {Object} [options] - Playwright click options.
    * @returns {this} runner instance for further chaining.
    */
-  clickContent(text, options = undefined) {
+  clickContent(text, parent = undefined, options = undefined) {
     return this._pushAction(this.clickContent, async () => {
-      await this.findFirst(this.find(`*:@text(${text})`)).click(options);
+      await this.findFirst(this.find(`*:@text(${text})`, parent)).click(options);
     });
   }
 

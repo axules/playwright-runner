@@ -50,9 +50,9 @@ All step methods return `this`. Getters: `currentLocator`, `initialLocator`, `cu
 
 **URL:** `expectUrl(urlOrPath)` — string, RegExp, or `'*/path'` (same origin) / `'**/path'` (any origin). `expectQueryParams(obj)`
 
-**Actions:** `goto(url, waitForSelector?, options?)` (absolute URL, `{ waitUntil: 'load' }` default) · `reloadPage(waitForSelector?, options?)` · `click` · `clickContent(text)` · `doubleClick` · `fill(sel, text)` · `fillForm(data, parent?)` (by `[name]`, falsy value clears) · `pressKey(key|keys[], sel?)` · `pressEnter`/`pressEsc`/`pressTab`/`pressSpace` · `select` · `clear` · `focus` · `blur` · `hover` · `uploadFile` · `scrollIntoViewIfNeeded` · `dragTo` · `drop` · `highlight` · `highlightOff`
+**Actions:** `goto(url, waitForSelector?, options?)` (absolute URL, `{ waitUntil: 'load' }` default) · `reloadPage(waitForSelector?, options?)` · `click` · `clickContent(text, parent?, options?)` · `doubleClick` · `fill(sel, text)` · `fillForm(data, parent?)` (by `[name]`, falsy value clears) · `pressKey(key|keys[], sel?)` · `pressEnter`/`pressEsc`/`pressTab`/`pressSpace` · `select` · `clear` · `focus` · `blur` · `hover` · `uploadFile` · `scrollIntoViewIfNeeded` · `dragTo` · `drop` · `highlight` · `highlightOff`
 
-**Waiting:** `waitTime(ms=500)` · `pause()` · `waitForFunction(cb)` (note: recurses into itself — runner.js:495) · `waitForRequestAfterTrigger(checkRequest, triggerFn)` · `waitForResponseAfterTrigger(checkResponse, triggerFn)` — callback receives `{ runner, page, waiter, expect }`
+**Waiting:** `waitTime(ms=500)` · `pause()` · `waitForFunction(cb)` (note: recurses into itself — runner.js:499) · `waitForRequestAfterTrigger(checkRequest, triggerFn)` · `waitForResponseAfterTrigger(checkResponse, triggerFn)` — callback receives `{ runner, page, waiter, expect }`
 
 **Screenshots:** `saveShot(sel?, name)` · `savePageShot(name)` · `matchShot(sel?, name, saveCurrent=false)` — saves if reference missing, `saveCurrent`, or `this.updateShot`; otherwise pixelmatch, throws `ShotMatchError`. Requires `this.screenshotTool` = `screenshotTool(dir)` (or a `.uitest.js` suite object).
 
@@ -72,6 +72,7 @@ All step methods return `this`. Getters: `currentLocator`, `initialLocator`, `cu
 |------------------------------------------------------------------|--------------------------------------------------|
 | `div:@text(Submit)`                                              | `locator('div').filter({ hasText: 'Submit' })`   |
 | `*:@text(Submit)`                                                | `...getByText('Submit')`                         |
+| `div >*:@text(Submit)`                                           | `locator('div').getByText('Submit')`             |
 | `div:@role(button)`                                              | `locator('div').getByRole('button')`             |
 | `form:@label(email)` / `input:@placeholder(..)` / `a:@title(..)` | `getByLabel` / `getByPlaceholder` / `getByTitle` |
 | `div:@text("Submit (123)")`                                      | quoted arg may contain parentheses               |
@@ -116,6 +117,7 @@ Screenshot updates: `cross-env NODE_MODE=update npx playwright test` (docs only 
 7. `fetch()`, `newTab()`, `getTab(n)` and getters run immediately — they are not queued and must be awaited/read directly.
 8. `dist/` may lag `src/`; rebuild before publishing.
 9. `src/tools/screenshotReporter.js` is legacy Jasmine-era code, unused by the runner.
+10. `clickContent(text)` accepts an optional `parent` scope selector and `options` — third parameter is Playwright click options, not parent.
 
 ## Conventions
 
