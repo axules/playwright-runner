@@ -163,6 +163,7 @@ test('Пример теста', async ({ page }) => {
 | `expectElementsNumber(count, selector?)` | Проверка количества совпадающих элементов        | `toHaveCount()`                 |
 | `expectUrl(urlOrPath)`                   | Проверка текущего URL страницы                    | `toHaveURL()`                   |
 | `expectQueryParams(expectedParams)`      | Проверка параметров URL-запроса                   | колбэк `toHaveURL()`            |
+| `expectCookie(expected)`                 | Проверка cookies по имени (объект, regex, функция) | —                              |
 | `expectFetch(url, options, expected)`    | Выполнить fetch, затем проверить статус / тело / часть тела | число, функция или объект |
 
 **Использование `expectUrl()`:**

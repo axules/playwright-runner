@@ -163,6 +163,7 @@ These methods **push** onto an internal locator stack; they never replace it. Us
 | `expectElementsNumber(count, selector?)` | Check the number of matching elements           | `toHaveCount()`               |
 | `expectUrl(urlOrPath)`                   | Check the current page URL                      | `toHaveURL()`                 |
 | `expectQueryParams(expectedParams)`      | Check URL query parameters                      | `toHaveURL()` callback        |
+| `expectCookie(expected)`                 | Check cookies by name (object, regex, function) | —                              |
 | `expectFetch(url, options, expected)`    | Fetch, then assert status / body / partial body | `number`, function, or object |
 
 **`expectUrl()` usage:**
