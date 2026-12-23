@@ -17,11 +17,12 @@ function _interopRequireDefault(e) { return e && e.__esModule ? e : { default: e
 /** @typedef {string|import("playwright").Locator} LocatorOrString */
 
 /**
- * Asserts that the page's network listener is active (recording).
+ * Asserts that `page.networkListener` is attached and currently recording
+ * (`page.networkListener.active === true`).
  *
  * @param {import("playwright").Page} page - The Playwright page to check.
  * @returns {true}
- * @throws {MatcherError} If page.networkListener is not active.
+ * @throws {MatcherError} If `page.networkListener` is missing or not active.
  */
 function expectNetworkListenerIsActive(page) {
   (0, _expectNetworkListener.expectNetworkListener)(page);
@@ -31,6 +32,12 @@ function expectNetworkListenerIsActive(page) {
   return true;
 }
 class PageRunner extends _runnerBasement.PageRunnerBasement {
+  /**
+   * Asserts that an element is visible. Alias for {@link seeElement}.
+   *
+   * @param {LocatorOrString} [selector] - Optional CSS selector. Uses current locator if omitted.
+   * @returns {this} runner instance for further chaining.
+   */
   seeElement(selector = undefined) {
     return this._pushAction(this.seeElement, async () => {
       await (0, _test.expect)(this.find(selector)).toBeVisible();
@@ -489,6 +496,13 @@ class PageRunner extends _runnerBasement.PageRunnerBasement {
       }
     });
   }
+
+  /**
+   * Clears an input field.
+   *
+   * @param {LocatorOrString} [selector] - Optional CSS selector. Uses current locator if omitted.
+   * @returns {this} runner instance for further chaining.
+   */
   clear(selector = undefined) {
     return this._pushAction(this.clear, async () => {
       await this.find(selector).clear();
@@ -613,6 +627,14 @@ class PageRunner extends _runnerBasement.PageRunnerBasement {
       await this.find(selector).setInputFiles(Array.isArray(files) ? files : [files]);
     });
   }
+
+  /**
+   * Starts recording network requests/responses on the current page.
+   * Requires `page.networkListener` to be attached beforehand.
+   *
+   * @returns {this} runner instance for further chaining.
+   * @throws {MatcherError} If `page.networkListener` is missing.
+   */
   listenNetwork() {
     return this._pushAction(this.listenNetwork, async () => {
       const page = this.currentPage;
@@ -686,6 +708,16 @@ class PageRunner extends _runnerBasement.PageRunnerBasement {
       await matcher(request.response());
     });
   }
+
+  /**
+   * Resolves a possibly relative URL against the current page URL.
+   * Root-relative paths are appended to the origin; other relative paths are
+   * appended to the origin plus the current pathname.
+   *
+   * @param {string} url - Absolute, root-relative, or relative URL.
+   * @returns {string} Absolute URL.
+   * @protected
+   */
   _enhanceUrl(url) {
     if (/^https?:\/\//i.test(url)) return url;
     const {
@@ -698,13 +730,14 @@ class PageRunner extends _runnerBasement.PageRunnerBasement {
   /**
    * Asserts the browser context cookies.
    *
-   * - When `checks` is an object, the full cookie list is matched with
-   *   `expect(cookies).toMatchObject(checks)`.
+   * - When `checks` is an object, each entry is matched against the cookie
+   *   with the same `name`; values may be a string (strict equality), a
+   *   `RegExp`, or a predicate function receiving the cookie.
    * - When `checks` is a function, it is called as `checks({ cookies, page, expect })` and
    *   must return a truthy value.
    *
-   * @param {Object|function({ cookies, page, expect })} expected - Expected cookie object or predicate `({ cookies, page, expect }) => boolean`.
-   * @returns {this}
+   * @param {Object<string, string|RegExp|function(Object): (boolean|Promise<boolean>)>|function({ cookies: Object[], page: import("playwright").Page, expect: import("@playwright/test").Expect }): (boolean|Promise<boolean>)} expected - Expected cookie object or predicate.
+   * @returns {this} runner instance for further chaining.
    */
   expectCookie(expected) {
     return this._pushAction(this.expectCookie, async () => {
@@ -755,6 +788,17 @@ class PageRunner extends _runnerBasement.PageRunnerBasement {
     this.log('fetch', fullUrl);
     return this.apiContext.fetch(fullUrl, options);
   }
+
+  /**
+   * Asserts the result of an HTTP fetch queued in the action chain.
+   *
+   * @param {string} url - URL (absolute, root-relative, or relative to the current page).
+   * @param {Object} [options] - Fetch options passed to {@link fetch}.
+   * @param {number|{ status?: number, data?: string|Object, containsData?: Object|Object[], check?: function(import("playwright").APIResponse): (void|Promise<void>) }|function(import("playwright").APIResponse): (void|Promise<void>)} expected -
+   *   Expected status code, expectation object, or a check function.
+   * @returns {this} runner instance for further chaining.
+   * @throws {Error} If `expected` is not provided.
+   */
   expectFetch(url, options, expected) {
     return this._pushAction(this.expectFetch, async () => {
       if (!expected) {
