@@ -161,6 +161,7 @@ test('Пример теста', async ({ page }) => {
 | `expectStyles(styles, selector?)`        | Проверка CSS-стилей (`{ display: 'flex' }`)      | `toHaveCSS()` для каждого       |
 | `expectAttributes(attr, selector?)`      | Проверка атрибутов (`{ href: '/path' }`)          | `toHaveAttribute()` для каждого |
 | `expectCssClass(className, selector?)`   | Проверка CSS-класса (`'active'`, `'.active'`)     | `toContainClass()`              |
+| `dontExpectCssClass(className, selector?)` | Проверка отсутствия CSS-класса                  | `not.toContainClass()`          |
 | `expectElementsNumber(count, selector?)` | Проверка количества совпадающих элементов        | `toHaveCount()`                 |
 | `expectUrl(urlOrPath)`                   | Проверка текущего URL страницы                    | `toHaveURL()`                   |
 | `expectQueryParams(expectedParams)`      | Проверка параметров URL-запроса                   | колбэк `toHaveURL()`            |

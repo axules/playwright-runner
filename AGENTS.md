@@ -46,7 +46,7 @@ All step methods return `this`. Getters: `currentLocator`, `initialLocator`, `cu
 
 **Lookup:** `find(sel?)` — current locator or CSS child; a selector starting with `body` resolves from the page root. `findFirst(sel?)` — same, `.first()` unless Page/`body`. `resolveLocator(locator)`
 
-**Assertions:** `seeElement` · `dontSeeElement` · `expectVisible` · `expectHidden` · `expectEnabled` · `expectDisabled` · `expectChecked` · `expectNotChecked` · `expectText(text, sel?)` (contains) · `dontExpectText` · `expectExactText` · `expectValue(field, value)` · `expectStyles(obj, sel?)` · `expectAttributes(obj, sel?)` · `expectCssClass(className, sel?)` · `expectElementsNumber(n, sel?)`
+**Assertions:** `seeElement` · `dontSeeElement` · `expectVisible` · `expectHidden` · `expectEnabled` · `expectDisabled` · `expectChecked` · `expectNotChecked` · `expectText(text, sel?)` (contains) · `dontExpectText` · `expectExactText` · `expectValue(field, value)` · `expectStyles(obj, sel?)` · `expectAttributes(obj, sel?)` · `expectCssClass(className, sel?)` · `dontExpectCssClass(className, sel?)` · `expectElementsNumber(n, sel?)`
 
 **URL:** `expectUrl(urlOrPath)` — string, RegExp, or `'*/path'` (same origin) / `'**/path'` (any origin). `expectQueryParams(obj)`
 

@@ -161,6 +161,7 @@ These methods **push** onto an internal locator stack; they never replace it. Us
 | `expectStyles(styles, selector?)`        | Check CSS styles (`{ display: 'flex' }`)        | `toHaveCSS()` per entry       |
 | `expectAttributes(attr, selector?)`      | Check attributes (`{ href: '/path' }`)          | `toHaveAttribute()` per entry |
 | `expectCssClass(className, selector?)`   | Check CSS class (`'active'`, `'.active'`)       | `toContainClass()`            |
+| `dontExpectCssClass(className, selector?)` | Check CSS class is absent                     | `not.toContainClass()`        |
 | `expectElementsNumber(count, selector?)` | Check the number of matching elements           | `toHaveCount()`               |
 | `expectUrl(urlOrPath)`                   | Check the current page URL                      | `toHaveURL()`                 |
 | `expectQueryParams(expectedParams)`      | Check URL query parameters                      | `toHaveURL()` callback        |

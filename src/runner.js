@@ -769,6 +769,19 @@ export class PageRunner {
   }
 
   /**
+   * Asserts that an element does not have the given CSS class.
+   *
+   * @param {string} className - Class name that must not be present. A leading dot is stripped.
+   * @param {LocatorOrString} [selector] - Optional CSS selector. Uses current locator if omitted.
+   * @returns {this} runner instance for further chaining.
+   */
+  dontExpectCssClass(className, selector = undefined) {
+    return this._pushAction(this.expectCssClass, async () => {
+      await expect(this.find(selector)).not.toContainClass(className.replace(/^[.]/, ''));
+    });
+  }
+
+  /**
    * Asserts that an element has the expected attributes.
    *
    * @param {Object<string, string|RegExp>} attr - Map of attribute names to expected values.
