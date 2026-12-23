@@ -26,6 +26,14 @@ class PageRunnerBasement {
   static new(initialLocator, options) {
     return new this(initialLocator, options);
   }
+
+  /**
+   * Tracks the `self` reference used by the `_withRunnerClone` proxy.
+   *
+   * @param {Object} params - Additional properties merged into the clone descriptor.
+   * @returns {{ runner: this } & Object} Descriptor including a lazy `runner` getter.
+   * @protected
+   */
   _withRunnerClone(params) {
     const self = this;
     return {
@@ -78,13 +86,11 @@ class PageRunnerBasement {
   /**
    * Creates a shallow clone of this runner instance.
    *
-   * The real implementation is assigned to the instance in the constructor
-   * (this stub only declares the API shape). The clone is built with the same
-   * constructor, initial locator and options, then given a reference to the
-   * same `_locatorsWay` array (shared locator stack, not a copy) and a fresh
-   * `actionsPull` queue.
+   * The clone is built with the same constructor, options and initial locator,
+   * then given a reference to the same `_locatorsWay` array (shared locator
+   * stack, not a copy) and a fresh `actionsPull` queue.
    *
-   * @returns {this.constructor} A new runner instance sharing the locator stack.
+   * @returns {this} A new runner instance sharing the locator stack.
    */
   clone() {
     const cloned = new this.constructor(this.initialLocator, this._config);
@@ -206,6 +212,12 @@ class PageRunnerBasement {
     this._page = this._page || (0, _utils.getPage)(this.currentLocator);
     return this._page;
   }
+
+  /**
+   * Returns the Playwright BrowserContext of the current page.
+   *
+   * @returns {import("playwright").BrowserContext}
+   */
   get context() {
     return this.currentPage.context();
   }
@@ -429,7 +441,9 @@ class PageRunnerBasement {
 
   /**
    * Moves back N steps in the locator stack.
-   * If stepsNumber exceeds the stack depth, resets to the initial locator.
+   * If stepsNumber is greater than or equal to the stack depth, the stack is
+   * reset to the initial locator (a warning is logged when there was more than
+   * one entry).
    *
    * @param {number} [stepsNumber=1] - Number of steps to go back.
    * @returns {this} runner instance for further chaining.
