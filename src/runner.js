@@ -5,11 +5,8 @@ import {
 import fs from 'fs';
 
 import { diffImages } from './tools/diffImages';
-import {
-  toGreenText,
-  toRedText,
-} from './tools/makeExpectedError';
-import MatcherError from './tools/MatcherError';
+import { toGreenText } from './tools/makeExpectedError';
+import { MatcherError } from './tools/MatcherError';
 import ShotMatchError from './tools/ShotMatchError';
 import {
   getPage,
@@ -19,60 +16,13 @@ import {
 import { resolveCssLocator } from './tools/resolveCssLocator';
 import isString from 'lodash.isstring';
 import { isFunction } from './tools/isFunction';
+import { expectToBeDefined } from './tools/expectToBeDefined';
+import { expectNetworkListener } from './tools/expectNetworkListener';
+import { expectToBe } from './tools/exportToBe';
 
 
 /** @typedef {string|import("playwright").Locator} LocatorOrString */
 
-/**
- * Asserts that a value is defined (not undefined).
- * Throws a MatcherError with the given name label if undefined.
- *
- * @param {string} name - Label for the value in the error message.
- * @param {*} received - The value to check.
- * @returns {true}
- * @throws {MatcherError} If received is undefined.
- */
-function expectToBeDefined(name, received) {
-  if (typeof received === 'undefined') {
-    throw new MatcherError(`${toRedText(name)} Should be defined`, 'undefined', 'any');
-  }
-  return true;
-}
-
-/**
- * Asserts that a received value strictly equals an expected value.
- * Throws a MatcherError with the given name label if they differ.
- *
- * @param {string} name - Label for the value in the error message.
- * @param {*} received - The actual value.
- * @param {*} expected - The expected value.
- * @returns {true}
- * @throws {MatcherError} If received !== expected.
- */
-function expectToBe(name, received, expected) {
-  if (received !== expected) {
-    throw new MatcherError(toRedText(name), received, expected);
-  }
-  return true;
-}
-
-/**
- * Asserts that the page has a `networkListener` property initialized.
- *
- * @param {import("playwright").Page} page - The Playwright page to check.
- * @returns {true}
- * @throws {MatcherError} If page.networkListener is undefined.
- */
-function expectNetworkListener(page) {
-  if (!page.networkListener) {
-    throw new MatcherError(
-      `${toRedText(page.networkListener)} is undefined.\nUse ${toGreenText('page.networkListener = new PageNetworkListener(page)')} after open this page`,
-      'undefined',
-      'PageNetworkListener object',
-    );
-  }
-  return true;
-}
 
 /**
  * Asserts that the page's network listener is active (recording).
