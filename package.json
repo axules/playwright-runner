@@ -35,7 +35,7 @@
     "eslint-plugin-import": "2.32.0",
     "eslint-plugin-import-newlines": "2.0.0",
     "eslint-plugin-simple-import-sort": "13.0.0",
-    "eslint-presets": "github:axules/eslint-presets#v1.0.7",
+    "eslint-presets": "github:axules/eslint-presets#master",
     "globals": "17.7.0",
     "jest": "30.4.2",
     "playwright": "1.61.1"

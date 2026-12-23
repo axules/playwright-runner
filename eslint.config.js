@@ -22,6 +22,7 @@ const customConfig = {
     globals: {
       ...globals.jest,
       ...globals.node,
+      ...globals.browser,
     },
   },
   settings: {
