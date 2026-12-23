@@ -3,7 +3,7 @@
 Object.defineProperty(exports, "__esModule", {
   value: true
 });
-exports.default = void 0;
+exports.MatcherError = void 0;
 var _makeExpectedError = require("./makeExpectedError");
 class MatcherError extends Error {
   constructor(message, received, expected) {
@@ -13,4 +13,4 @@ class MatcherError extends Error {
     this.name = 'MatcherError';
   }
 }
-exports.default = MatcherError;
+exports.MatcherError = MatcherError;
