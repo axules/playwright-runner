@@ -245,12 +245,16 @@ class PageRunnerBasement {
   }
 
   /**
-   * Resolves a selector against either the current locator or the page root,
-   * returning a Playwright Locator.
+   * Resolves a selector against a parent locator, the page root, or the
+   * current locator, returning a Playwright Locator.
    *
-   * - If `locatorOrSelector` is omitted, returns the current locator as-is.
-   * - If `locatorOrSelector` starts with `'body'`, resolution starts from
-   *   `this.currentPage` (page root) rather than `this.currentLocator`.
+   * - If `locatorOrSelector` is omitted, returns `this.currentLocator`.
+   *   If a `parent` is given and no selector, resolves `parent` via `find(parent)`.
+   * - If `parent` is provided, the selector is resolved against
+   *   `this.find(parent)` (recursively resolved) instead of the current locator.
+   * - If `parent` is omitted and `locatorOrSelector` is a string starting with
+   *   `body` (followed by a non-word character), resolution starts from
+   *   `this.currentPage` (page root); the leading `body` prefix is stripped.
    * - Otherwise, resolution starts from `this.currentLocator`.
    *
    * Accepts all selector formats supported by {@link resolveCssLocator}:
@@ -261,7 +265,7 @@ class PageRunnerBasement {
    * @param {LocatorOrString|Array<string|{method: string, arg: string, node: string|null}>} [locatorOrSelector] -
    *   Optional selector or Locator. Supports `:@method(arg)` syntax.
    * @param {LocatorOrString|Array<string|{method: string, arg: string, node: string|null}>} [parent] -
-   *   Optional selector or Locator as parent. Supports `:@method(arg)` syntax.
+   *   Optional selector or Locator used as parent. Supports `:@method(arg)` syntax.
    * @returns {import("playwright").Locator} The resolved Playwright Locator,
    *   or the current locator if no selector is given.
    *
@@ -279,10 +283,19 @@ class PageRunnerBasement {
    * runner.within('div > div > div');
    * // resolves from the page root (because starts with 'body'): 'body > .header'
    * runner.find('body > .header');
+   *
+   * @example
+   * // resolves 'button:@text(Submit)' against 'div.header'
+   * runner.find('button:@text(Submit)', 'div.header');
    */
   find(locatorOrSelector = undefined, parent = undefined) {
-    const parentLocator = parent && this.find(parent) || (0, _lodash.default)(locatorOrSelector) && locatorOrSelector.startsWith('body') && this.currentPage || this.currentLocator;
-    return locatorOrSelector ? (0, _resolveCssLocator.resolveCssLocator)(parentLocator, locatorOrSelector) : parentLocator;
+    const globalFind = (0, _lodash.default)(locatorOrSelector) && /^body(?![\w-])/.test(locatorOrSelector);
+    const preparedLocator = globalFind ? locatorOrSelector.replace(/^body\s?>?/, '').trim() : locatorOrSelector;
+    if (!preparedLocator) {
+      return parent ? this.find(parent) : this.currentLocator;
+    }
+    const parentLocator = parent && this.find(parent) || globalFind && this.currentPage || this.currentLocator;
+    return (0, _resolveCssLocator.resolveCssLocator)(parentLocator, preparedLocator);
   }
 
   /**

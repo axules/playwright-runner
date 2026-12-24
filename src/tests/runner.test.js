@@ -289,8 +289,22 @@ describe('PageRunner', () => {
     test('find resolves a body selector from the page root', () => {
       const instance = createRunner(createMockPage());
       instance.pushLocator('#container');
-      instance.find('body #title');
-      expect(instance.currentPage.locator).toHaveBeenCalledWith('body #title');
+      const result = instance.find('body #title');
+      expect(instance.currentPage.locator).toHaveBeenCalledWith('#title');
+      expect(result).toBe(instance.currentPage.locators['#title']);
+    });
+
+    test('find keeps a selector that only starts with body but is not body', () => {
+      const instance = createRunner(createMockPage());
+      instance.pushLocator('#container');
+      instance.find('body-content');
+      expect(instance.currentLocator.locator).toHaveBeenCalledWith('body-content');
+    });
+
+    test('find returns parent resolution for a body-only selector', () => {
+      const instance = createRunner(createMockPage());
+      instance.pushLocator('#container');
+      expect(instance.find('body')).toBe(instance.currentLocator);
     });
 
     test('findFirst returns first() for selector', () => {
